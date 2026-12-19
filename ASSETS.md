@@ -21,3 +21,8 @@
 |Three.js 0.187.0 与附加加载器|MIT。保留 public/three-MIT.txt，Vite 另生成 bundled-licenses.txt。构建工具和浏览器不随包分发。|
 
 游戏内「©swisstopo · 来源」链接可打开全部说明。除已列录音和图像外，草木、岩层、萤火虫、流星和金光由场景程序生成。素材文件摘要见 assets.json。
+
+## iOS 低分辨率副本
+
+- `ios-test/ios/valley.png` 和 `summit.jpg` 为上列 SWISSIMAGE 航片的缩小副本，©swisstopo。林地分布继续使用原采样尺寸。
+- `ios-test/ios/sky.hdr` 为上述 Poly Haven 天空的线性平均缩小副本，另外三张地面材质沿用对应的 Poly Haven 原图，均为 CC0。音轨、GLB 与其他贴图均沿用主版。
