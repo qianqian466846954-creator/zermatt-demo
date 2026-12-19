@@ -4,7 +4,7 @@
 
 |包内文件|来源与处理|未确认事项|
 |---|---|---|
-|public/piano.m4a|[Animenz《Call of Silence》钢琴演奏](https://www.bilibili.com/video/BV1VW4y1t7XU/)，完整录音约 365.14 秒，月亮出现时切至 109.510 秒|未核实作品、编曲、演奏录音与游戏同步使用、公众传播及仓库再分发的权利。来源链接沿用原工程，复核时页面要求验证码。|
+|public/piano.m4a、public/wait.wav|[Animenz《Call of Silence》钢琴演奏](https://www.bilibili.com/video/BV1VW4y1t7XU/)，完整录音约 365.14 秒，等待段为 14.62 秒循环，触发时从 96.216 秒起与完整音轨交叉淡化，109.516 秒重音对应月亮完全展开|未核实作品、编曲、演奏录音与游戏同步使用、公众传播及仓库再分发的权利。来源链接沿用原工程，复核时页面要求验证码。|
 |public/arc.wav|[《魔法阵音效》](https://www.bilibili.com/video/BV11pByBfEgx/)，12.25 秒编辑版，含交叉淡化、反向收束|来源页注明「仅供参考，非商用」，仅把 CodiVFX 标为视频来源。未取得音效的改编、游戏同步、公开传播及再分发授权。|
 
 ## 已核对的来源与义务
@@ -24,5 +24,5 @@
 
 ## iOS 低分辨率副本
 
-- `ios-test/ios/valley.png` 和 `summit.jpg` 为上列 SWISSIMAGE 航片的缩小副本，©swisstopo。林地分布继续使用原采样尺寸。
-- `ios-test/ios/sky.hdr` 为上述 Poly Haven 天空的线性平均缩小副本，另外三张地面材质沿用对应的 Poly Haven 原图，均为 CC0。音轨、GLB 与其他贴图均沿用主版。
+- `public/ios/valley.png` 和 `summit.jpg` 为上列 SWISSIMAGE 航片的缩小副本，©swisstopo。林地分布继续使用原采样尺寸。
+- `public/ios/sky.hdr` 为上述 Poly Haven 天空的线性平均缩小副本，另外三张地面材质沿用对应的 Poly Haven 原图，均为 CC0。音轨、GLB 与其他贴图均沿用主版。

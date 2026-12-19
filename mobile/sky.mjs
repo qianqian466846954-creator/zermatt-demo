@@ -21,6 +21,6 @@ for(let y=0;y<h;y++){
  parts.push(Buffer.from([2,2,w>>8,w&255]))
  for(let i=0;i<row.length;i+=128)parts.push(Buffer.from([128]),row.subarray(i,i+128))
 }
-fs.writeFileSync('dist/ios-test/ios/sky.hdr',Buffer.concat(parts))
-const out=read('dist/ios-test/ios/sky.hdr')
+fs.writeFileSync('public/ios/sky.hdr',Buffer.concat(parts))
+const out=read('public/ios/sky.hdr')
 console.log(out.width,out.height,out.data[0])

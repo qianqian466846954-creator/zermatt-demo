@@ -1,11 +1,12 @@
 // Adapted from norio/tokyo-platform src/optics.ts (MIT).
+import {compact} from './profile'
 import * as T from 'three/webgpu'
 import {Fn,If,float,max,exp,abs,length,smoothstep,sRGBTransferOETF,texture,uniform,uv,vec2,vec3,vec4} from 'three/tsl'
 import {transit,reveal} from './transit'
 import {createTimeFrontTSL} from './chronology'
 export function optics(renderer,world,testing,erosion){
  const {scene,cam,anchor,shaders,bulbs}=world
- const target=(depthBuffer=true)=>new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer,samples:depthBuffer?4:0})
+ const target=(depthBuffer=true)=>new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer,samples:depthBuffer&&!compact?4:0})
  const frame=target(),present=target(false),ruins=target(false)
  const px=uniform(new T.Vector2()),source=uniform(new T.Vector2())
  function quad(node){
@@ -70,7 +71,7 @@ export function optics(renderer,world,testing,erosion){
  }
  return {
    resize(){
-     const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1850000/(w*h)))
+     const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio,compact?1.35:1.5,Math.sqrt((compact?720000:1850000)/(w*h)))
      cam.aspect=w/h;cam.fov=44;cam.updateProjectionMatrix()
      const a=Math.round(w*scale),b=Math.round(h*scale)
      renderer.setSize(a,b,false);px.value.set(1/a,1/b)

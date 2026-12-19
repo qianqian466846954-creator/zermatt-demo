@@ -21,7 +21,7 @@ export function meadowSound(test:boolean){
     events.push({kind,wall:performance.now(),audio:ctx?.currentTime,seconds:transit.seconds,front:transit.age.value,...extra})
   }
   const music=piano(log)
-  let entered=false
+  let entered=false,interacted=false
   // One phase-locked cue: rise, single impact, crossfaded tail and reversed
   // expansion. The local WAV ends at the disappearance of the shadow.
   let cue:AudioBuffer|undefined,voice:AudioBufferSourceNode|undefined
@@ -62,7 +62,8 @@ export function meadowSound(test:boolean){
         output.gain.value=masterGain
         output.connect(ctx.destination)
       }
-      if(entered&&output)music.start(ctx,output)
+      if(gesture)interacted=true
+      if(entered&&interacted&&output)music.start(ctx,output)
       if(gesture&&ctx.state!=='running')void ctx.resume().catch(console.warn)
       prepare()
     }catch{button.textContent='音效不可用'}
@@ -144,5 +145,5 @@ export function meadowSound(test:boolean){
     output.connect(mix)
     return mix.stream
   }
-  return {enter,reset,tick,diagnostics,stream}
+  return {enter,reset,tick,diagnostics,stream,preparePiano:music.prepare}
 }

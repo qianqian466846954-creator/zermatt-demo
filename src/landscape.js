@@ -1,3 +1,4 @@
+import {compact} from './profile'
 import {meteorSky} from './meteors'
 import {stationLight} from './disc'
 import * as T from 'three/webgpu'
@@ -32,7 +33,20 @@ fn lighting(night:f32,vis:f32,axis:vec3f,col:vec3f,norm:vec3f,ao:f32)->vec3f{
 `
 const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,stars:f32,radius:f32,skyMap:texture_2d<f32>,luna:texture_2d<f32>,samp:sampler,fwd:vec3f)->vec3f{
  let angle=.673;
- let tc=vec2f(.5+atan2(ray.z,ray.x)/6.2831853+angle,.5+asin(clamp(ray.y+.097,-.95,.95))/3.1415926);
+ // The horizon offset used to clamp every elevation above 58.54 degrees
+ // to one HDR row. Continue smoothly from 30 degrees to the real pole.
+ var latitude=asin(clamp(ray.y+.097,-.95,.95));
+ let ring=length(ray.xz);
+ if(ray.y>.5){
+   let span=1.04719755;
+   let u=clamp(atan2(ray.y,ring)/span-.5,0.,1.);
+   let lat0=asin(.597);
+   let slope=span*sqrt(.75/(1.-.597*.597));
+   latitude=mix(lat0,1.570796327,u*u*(3.-2.*u))+u*(1.-u)*((1.-u)*slope-u*span);
+ }
+ let last=1.-.5/f32(textureDimensions(skyMap).y);
+ let azimuth=atan2(ray.z,select(1.,ray.x,ring>.000001));
+ let tc=vec2f(.5+azimuth/6.2831853+angle,min(last,.5+latitude/3.1415926));
  let rad=textureSampleLevel(skyMap,samp,tc,0.).rgb;
  let c=smoothstep(.34,.88,rad.r/max(.002,rad.b));
  let blue=mix(vec3f(.41,.84,1.),vec3f(.04,.34,.81),smoothstep(.02,.48,ray.y));
@@ -96,6 +110,7 @@ const affected=wgslFn(`fn bend(p:vec3f,tip:f32,time:f32,start:vec3f,right:vec3f,
  return p+t*(right*dx+forward*dz-vec3f(0.,push.z*.11+abs(gust)*.12,0.));
 }`)
 export function shadows(size,at,dir,span,depth){
+ if(compact)size=size/4
  const map=new T.RenderTarget(size,size,{type:T.FloatType,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
  const cam=new T.OrthographicCamera(-span,span,span,-span,.1,depth)
  cam.coordinateSystem=T.WebGPUCoordinateSystem

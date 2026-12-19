@@ -25,8 +25,9 @@ assert(!fs.existsSync(dest))
 const work=fs.mkdtempSync('phone-build-')
 try{
   fs.cpSync('src',work+'/src',{recursive:true})
+  fs.copyFileSync('index.html',work+'/index.html')
   execFileSync('git',['apply','--directory='+work,'mobile/ios.patch'])
-  // Only the test entry uses the reduced profile. The original models,
+  // Keep this older phone entry pinned to its original profile. The original models,
   // moon, credits and complete soundtrack are fetched from the parent.
   function edit(file,from,to){
     const path=work+'/'+file
@@ -34,7 +35,6 @@ try{
     assert(data.includes(from),file)
     fs.writeFileSync(path,data.replaceAll(from,to))
   }
-  fs.copyFileSync('index.html',work+'/index.html')
   edit('index.html','./credits.html','../credits.html')
   edit('index.html','<title>采尔马特','<title>iOS 测试 · 采尔马特')
   edit('src/profile.js',"const profile=new URLSearchParams(location.search).get('ios')","const profile='1'")
@@ -42,9 +42,12 @@ try{
   edit('src/sound.ts',"'arc.wav'","'../arc.wav'")
   edit('src/piano.ts',"'piano.m4a'","'../piano.m4a'")
   await build({root:work,configFile:false,base:'./',publicDir:false,build:{outDir:fs.realpathSync(root)+'/ios-test',emptyOutDir:false,sourcemap:false}})
-  fs.cpSync('mobile/maps',dest+'/ios',{recursive:true})
-  await import('./sky.mjs')
-  verify(dest,json('mobile/maps.json'))
+  fs.cpSync('dist/ios',dest+'/ios',{recursive:true})
+  const mobile=json('mobile/maps.json')
+  verify(dest,mobile)
+  const outputs=fs.readdirSync(dest,{recursive:true}).filter(f=>fs.statSync(dest+'/'+f).isFile())
+  assert.deepEqual(outputs.sort(),Object.keys(mobile).sort())
+  console.log('Pinned ios-test checksums matched:', outputs.length)
   const html=fs.readFileSync(dest+'/index.html','utf8')
   const js=html.match(/src="\.\/(assets\/index-[\w-]+\.js)"/)?.[1]
   const data=fs.readFileSync(dest+'/'+js,'utf8')

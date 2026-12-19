@@ -1,3 +1,4 @@
+import {compact,settle} from './profile'
 import {start,uphill,finish,verge,track,rim,trail,meadowAxis,turn,cap as pathCap} from './slope'
 import * as T from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -6,9 +7,10 @@ import {createMaterials,shadows} from './landscape'
 export async function landscape(renderer,wind) {
 const W=16,H=9,opts={}
 const loader=new GLTFLoader(), texLoader=new T.TextureLoader()
+const detail=compact?'ios/':'input/'
 const [earth,town,hdr,moon,stone,meadow,path]=await Promise.all([
  loader.loadAsync('input/Zermatt-Matterhorn-Terrain.glb'),loader.loadAsync('input/Zermatt-Town-Buildings.glb'),
- new HDRLoader().loadAsync('input/kloofendal_48d_partly_cloudy_puresky_4k.hdr'),...['moon.png','rock_boulder_dry.jpg','aerial_grass_rock.jpg','rocky_terrain_02.jpg'].map(s=>texLoader.loadAsync('input/'+s))])
+ new HDRLoader().loadAsync(compact?'ios/sky.hdr':'input/kloofendal_48d_partly_cloudy_puresky_4k.hdr'),...['moon.png','rock_boulder_dry.jpg','aerial_grass_rock.jpg','rocky_terrain_02.jpg'].map(s=>texLoader.loadAsync((s==='moon.png'?'input/':detail)+s))])
 const meshes=g=>{let a=[];g.scene.traverse(m=>{if(m.isMesh)a.push(m)});return a}
 const [terrain]=meshes(earth),[roof,walls]=meshes(town), aerial=terrain.material.map
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,W/H,.18,24500)
@@ -35,7 +37,7 @@ const cameraSpec={x:4410,z:-2210,fov:44,pitch:.5,offset:0,...opts.camera}
 const {forward:F,right:R}=framing(cameraSpec),base=cam.position.clone()
 cam.position.y+=5
 cam.updateMatrixWorld()
-const [valley,summit]=await Promise.all(['valley','summit'].map(k=>texLoader.loadAsync('input/'+k+'.jpg')))
+const [valley,summit]=await Promise.all(['valley','summit'].map(k=>texLoader.loadAsync(compact&&k==='valley'?'ios/valley.png':detail+k+'.jpg')))
 const heat=document.createElement('canvas');heat.width=heat.height=1536
 const ctx=heat.getContext('2d'),lit=new T.CanvasTexture(heat)
 for(const t of [valley,summit,moon,hdr,stone,path,meadow,aerial]){t.colorSpace=T.NoColorSpace;t.anisotropy=4;t.wrapS=T.RepeatWrapping;t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
@@ -88,6 +90,7 @@ scene.add(bulbs)
 far.bake(renderer,terrain,roof,walls)
 ridge.bake(renderer,terrain)
 skyline.bake(renderer,terrain,roof,walls)
+if(compact)await settle(renderer)
 const raster=document.createElement('canvas')
 raster.width=raster.height=1024
 const rc=raster.getContext('2d')
@@ -147,6 +150,7 @@ function forest(){
    let r=2.4*j,drop=.02+w*(.23+sprig()*.42)
    for(let m=0;m<3;m++){
      let u=r+.14*(m-1),l=w*(1-.22*Math.abs(m-1)),y=h-drop*(.62+sprig()*.72)
+     if(compact&&j%3){sprig();continue}
      leaves.push(0,h+.046,0,cos(u-.19)*l*.46,y,sin(u-.19)*l*.46,cos(u)*l,y+.006,sin(u)*l)
      greens.push(.24,0,.6,0,.87+sprig()*.24,0)
    }
@@ -235,10 +239,10 @@ bench()
 // vertices. Keep the long slopes continuous outside the interaction field.
 function skirt(){
  const pts=[],uv=[],idx=[]
- const axis=(a,b)=>{const out=[]
-  for(let x=a-37;x<a;x+=.5)out.push(x)
+ const axis=(a,b)=>{const out=[],outerStep=compact?1:.5
+  for(let x=a-37;x<a;x+=outerStep)out.push(x)
   for(let x=a;x<=b;x+=.125)out.push(x)
-  for(let x=b+.5;x<=b+37;x+=.5)out.push(x)
+  for(let x=b+outerStep;x<=b+37;x+=outerStep)out.push(x)
   return out}
  const X=axis(-15,15),S=axis(-64,160),w=X.length
  const index=new Int32Array(w*S.length)
@@ -283,7 +287,7 @@ function rocks(extra=false){
      }
    }
  }
- const forms=[0,1,3,7].map(n=>new T.IcosahedronGeometry(1,n).getAttribute('position'))
+ const forms=(compact?[0,0,1,2]:[0,1,3,7]).map(n=>new T.IcosahedronGeometry(1,n).getAttribute('position'))
  for(let [u,s,w,h] of stones){
    if(s>rim(u)-.11&&s<rim(u)+2.52)continue
    const obj=forms[w>.53?3:w>.15?2:w>.06?1:0],a=rand()*PI,c=cos(a),sn=sin(a)
@@ -324,9 +328,11 @@ function alpine(lo,hi){
      let a=rand()*2*PI,dr=rand()*.091,du=sin(a),ds=cos(a)
      const x=u+du*dr,z=s+ds*dr,y=contact(x,z)-.01
      const lng=size*(.65+rand()*.79),width=(.003+rand()**2*.008)*(.72+patch*.43)
-     const b=rand()*PI,bx=cos(b)*width,bz=sin(b)*width
+     const b=rand()*PI,bx=cos(b)*width*(compact?1.46:1),bz=sin(b)*width*(compact?1.46:1)
      const bend=(.12+rand()*.79)*lng,dx=du*bend+.17*lng,dz=ds*bend
      const shade=tint+jitter(.12)
+     // Keep tuft coordinates, flowers and random sequences identical.
+     if(compact&&j%2)continue
      let i=xyz.length/3
      vertex(x-bx,z-bz,y,shade,0);vertex(x+bx,z+bz,y,shade,0)
      vertex(x+dx*.26-bx*.72,z+dz*.26-bz*.72,y+lng*.54,shade,.56)
@@ -353,7 +359,10 @@ function alpine(lo,hi){
  const grass=build(xyz,uv,idx,grassMaterial),bloom=build(flowers,petal,null,petalMaterial)
  patches.push({lo,hi,grass,bloom})
 }
-for(let s=-22;s<90;s+=8)alpine(s,s+8)
+for(let s=-22;s<90;s+=8){
+ alpine(s,s+8)
+ if(compact&&s%32===10)await new Promise(resolve=>setTimeout(resolve,0))
+}
 // The old tiles are seeded first, including their flowers.
 rand=seedRand(3671)
 rocks(true)
@@ -443,7 +452,7 @@ function fringe(){
        for(let k=0;k<blades;k++){
          const angle=rng()*PI*2,spread=height*(shrub?1.18:.58)*rng()
          const dx=cos(angle)*spread,dz=sin(angle)*spread
-         if(hide){rng();rng();rng();continue}
+         if(hide||(compact&&k%2)){rng();rng();rng();continue}
          leaf(x,z,y,dx,dz,height*(.59+rng()*.55)-.38*spread,height*(shrub?.079:far?.048:.028),tone+j(.10),shrub)
        }
        if(!far&&m===0&&rng()<.12){
@@ -471,6 +480,7 @@ function fringe(){
      if(seed()>.15+.71*patches)continue
      const y=soil(x,z)-.045,scale=.135+.19*seed()*patches,tone=.12+.42*noise(x*.31,z*.3)
      for(let n=0;n<5;n++){
+       if(compact&&n%2){seed();seed();seed();seed();seed();rng();continue}
        const a=seed()*6.283,spread=scale*seed()*.81
        leaf(x,z,y,cos(a)*spread,sin(a)*spread,scale*(.62+.53*seed()),.012+seed()*.017,tone+.22*seed(),false)
      }
@@ -487,9 +497,12 @@ function vegetation(s){
    if(p.bloom)p.bloom.visible=p.grass.visible
  }
 }
+if(compact)await settle(renderer)
 light.bake(renderer,...area.children)
 shadeMoon.bake(renderer,...area.children)
+if(compact)await settle(renderer)
 wideSun.bake(renderer,...area.children)
 wideMoon.bake(renderer,...area.children)
+if(compact)await settle(renderer)
 return {cam,scene,origin,F,R,anchor,peak,shaders,bulbs,soil:contact,track,vegetation,patches}
 }

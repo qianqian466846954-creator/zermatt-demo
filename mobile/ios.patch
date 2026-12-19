@@ -1,88 +1,248 @@
+diff --git a/index.html b/index.html
+index 7085300..399d16b 100644
+--- a/index.html
++++ b/index.html
+@@ -1,12 +1,12 @@
+ <!doctype html>
+ <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+-<title>For you. For all of us.</title>
++<title>采尔马特 · 山坡漫步</title>
+ <style>
+ *{box-sizing:border-box}body{background:#07101e;margin:0;overflow:hidden;color:#fff;font:14px system-ui,sans-serif;user-select:none;touch-action:none}
+ canvas{touch-action:none;width:100%;height:100%;display:block;position:fixed;inset:0}
+ #tip,#hud,#touch{position:fixed;z-index:1;text-shadow:0 1px 4px #0007}
+ #tip{inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 80%,#214058,#071222);letter-spacing:.12em;transition:opacity .5s;pointer-events:none}
+-#tip.ready{opacity:0}h1{font-size:min(7.6vw,clamp(32px,4.8vw,56px));font-weight:300;letter-spacing:.045em;line-height:1.24;margin:.45em 0;white-space:nowrap}
++#tip.ready{opacity:0}h1{font-size:clamp(30px,4vw,55px);font-weight:300;letter-spacing:.3em;margin:.4em 0}
+ small{font:11px ui-monospace,monospace;letter-spacing:.38em;color:#ecd5a7}
+ #status{color:#cdd8df;max-width:85vw}#hud{inset:auto 0 max(24px,env(safe-area-inset-bottom)) 0;text-align:center;pointer-events:none;opacity:0;transition:opacity .45s}
+ #hud.on{opacity:1}#note{background:#061922aa;backdrop-filter:blur(12px);padding:.76em 1.4em;border:1px solid #fff3;border-radius:25px;display:inline-block;font-size:13px;letter-spacing:.06em}
+@@ -17,7 +17,7 @@ button:active{background:#28546ce6}
+ #tools{position:fixed;z-index:2;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:7px}
+ #tools button{padding:0 14px}
+ #tip{z-index:4;text-align:center;line-height:1.65}
+-#status{font-size:clamp(13px,1.72vw,16px);letter-spacing:.025em;margin:8px auto;white-space:pre-line;line-height:1.55;overflow-wrap:anywhere;max-height:32vh;overflow:auto}#tip.waiting #status{color:#fff;text-shadow:0 1px 5px #001226,0 0 14px #001226}
++#status{font-size:16px;letter-spacing:.04em;margin:8px auto}
+ #tip.waiting{background:linear-gradient(0deg,#02132299,#07182b60 65%,#03101d35);pointer-events:auto}
+ #enter{margin-top:14px;background:#fff5dc;color:#183045;padding:0 32px;font-size:16px;min-height:48px;letter-spacing:.08em}
+ #tip.ready{pointer-events:none}
+@@ -47,7 +47,7 @@ body:not(.playing) #tools,body:not(.playing) #hud{visibility:hidden}
+ <button type="button" id="restart">重开</button>
+ <button type="button" title="静音或恢复声音（M）" aria-pressed="false" id="audio">声音开</button>
+ </div>
+-<div id="tip"><h1 lang="en">For you. For all of us.</h1><div role="status" id="status">正在加载山谷与草坡&#10;Loading the valley and meadows</div><button type="button" id="enter" hidden>进入山径 · Enter trail</button></div>
++<div id="tip"><small>ZERMATT · MATTERHORN</small><h1>山坡漫步</h1><div role="status" id="status">正在加载山谷与草坡</div><button type="button" id="enter" hidden>进入山径</button></div>
+ <div id="hud"><span id="note"></span></div><div id="touch">
+ <button type="button" data-key="KeyW" aria-label="前进"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M5 15 12 8 19 15"/></svg></button>
+ <button type="button" data-key="KeyA" aria-label="左移"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M5 15 12 8 19 15"/></svg></button>
 diff --git a/src/landscape.js b/src/landscape.js
-index d9f39e0..773a040 100644
+index 3603968..773a040 100644
 --- a/src/landscape.js
 +++ b/src/landscape.js
-@@ -1,3 +1,4 @@
-+import {compact} from './profile'
- import {meteorSky} from './meteors'
- import {stationLight} from './disc'
- import * as T from 'three/webgpu'
-@@ -96,6 +97,7 @@ const affected=wgslFn(`fn bend(p:vec3f,tip:f32,time:f32,start:vec3f,right:vec3f,
-  return p+t*(right*dx+forward*dz-vec3f(0.,push.z*.11+abs(gust)*.12,0.));
- }`)
- export function shadows(size,at,dir,span,depth){
-+ if(compact)size=size/4
-  const map=new T.RenderTarget(size,size,{type:T.FloatType,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
-  const cam=new T.OrthographicCamera(-span,span,span,-span,.1,depth)
-  cam.coordinateSystem=T.WebGPUCoordinateSystem
+@@ -33,20 +33,7 @@ fn lighting(night:f32,vis:f32,axis:vec3f,col:vec3f,norm:vec3f,ao:f32)->vec3f{
+ `
+ const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,stars:f32,radius:f32,skyMap:texture_2d<f32>,luna:texture_2d<f32>,samp:sampler,fwd:vec3f)->vec3f{
+  let angle=.673;
+- // The horizon offset used to clamp every elevation above 58.54 degrees
+- // to one HDR row. Continue smoothly from 30 degrees to the real pole.
+- var latitude=asin(clamp(ray.y+.097,-.95,.95));
+- let ring=length(ray.xz);
+- if(ray.y>.5){
+-   let span=1.04719755;
+-   let u=clamp(atan2(ray.y,ring)/span-.5,0.,1.);
+-   let lat0=asin(.597);
+-   let slope=span*sqrt(.75/(1.-.597*.597));
+-   latitude=mix(lat0,1.570796327,u*u*(3.-2.*u))+u*(1.-u)*((1.-u)*slope-u*span);
+- }
+- let last=1.-.5/f32(textureDimensions(skyMap).y);
+- let azimuth=atan2(ray.z,select(1.,ray.x,ring>.000001));
+- let tc=vec2f(.5+azimuth/6.2831853+angle,min(last,.5+latitude/3.1415926));
++ let tc=vec2f(.5+atan2(ray.z,ray.x)/6.2831853+angle,.5+asin(clamp(ray.y+.097,-.95,.95))/3.1415926);
+  let rad=textureSampleLevel(skyMap,samp,tc,0.).rgb;
+  let c=smoothstep(.34,.88,rad.r/max(.002,rad.b));
+  let blue=mix(vec3f(.41,.84,1.),vec3f(.04,.34,.81),smoothstep(.02,.48,ray.y));
 diff --git a/src/main.js b/src/main.js
-index 402cf09..b457a9d 100644
+index ddd2948..b457a9d 100644
 --- a/src/main.js
 +++ b/src/main.js
-@@ -1,3 +1,4 @@
-+import {compact,settle} from './profile'
- import {meadowSound} from './sound'
- import {fireflies} from './fireflies'
- import {suspendedDebris} from './lift'
-@@ -36,8 +37,15 @@ async function boot(){
+@@ -16,23 +16,23 @@ const tip=document.querySelector('#tip'),status=document.querySelector('#status'
+ const enter=document.querySelector('#enter')
+ function fail(e){
+  console.error(e);tip.classList.remove('ready','waiting');document.body.classList.remove('playing')
+- status.textContent=e.message?.includes('\n')?e.message:'加载失败，请检查网络和浏览器后重试。\nCould not load. Check your connection and browser, then retry.'
+- enter.hidden=false;enter.textContent='重新加载 · Retry';enter.onclick=()=>location.reload();tip.style.pointerEvents='auto'
++ status.textContent=e.message||'加载失败，请检查网络和浏览器后重试。'
++ enter.hidden=false;enter.textContent='重新加载';enter.onclick=()=>location.reload();tip.style.pointerEvents='auto'
+ }
+ async function boot(){
+- if(!window.isSecureContext||!navigator.gpu)throw Error('需要支持 WebGPU 的浏览器。请用 iOS 26 或更高版本的 Safari 打开 HTTPS 试玩链接。\nWebGPU required. Use Safari on iOS 26 or later over HTTPS.')
++ if(!window.isSecureContext||!navigator.gpu)throw Error('需要支持 WebGPU 的浏览器。请用 iOS 26 或更高版本的 Safari 打开 HTTPS 试玩链接。')
+  const renderer=new T.WebGPURenderer({canvas:document.querySelector('canvas'),powerPreference:'high-performance'})
+  await renderer.init()
+- if(!renderer.backend.isWebGPUBackend)throw Error('请开启硬件加速后重载。\nEnable hardware acceleration and reload.')
++ if(!renderer.backend.isWebGPUBackend)throw Error('请开启硬件加速后重载。')
+  renderer.outputColorSpace=T.LinearSRGBColorSpace
+- renderer.onDeviceLost=()=>fail(Error('图形设备已断开，请重新加载。\nGraphics device disconnected. Please reload.'))
++ renderer.onDeviceLost=()=>fail(Error('图形设备已断开，请重新加载。'))
+  const testing=new URLSearchParams(location.search).has('qa')
+  const audio=meadowSound(testing)
+  const grass=turf(),world=await landscape(renderer,grass.map)
+  world.vegetation(-20)
+  const lift=suspendedDebris(world)
+  const lights=fireflies(world)
+- status.textContent='正在准备日照、星空与穿梭\nPreparing sunlight, stars and the transition'
++ status.textContent='正在准备日照、星空与穿梭'
+  const film=optics(renderer,world,testing,await decayMap())
   film.resize();addEventListener('resize',film.resize)
   const {cam,anchor,peak,origin,F,R,shaders}=world
-  // Pre-warm all three presentation paths before the first step.
-- for(const a of [0,.5,1]){transit.age.value=a;film.draw(0)}
-+ for(const a of [0,.5,1]){
-+   transit.age.value=a;film.draw(0)
-+   if(compact)await settle(renderer)
-+ }
-  await renderer.backend.device.queue.onSubmittedWorkDone()
-+ if(compact){
-+   status.textContent='正在准备钢琴与声音'
-+   await audio.preparePiano()
-+ }
-  const walk=walking(world,grass,audio)
- 
-  const samples=[]
-diff --git a/src/optics.js b/src/optics.js
-index 95474d5..41e2b7b 100644
---- a/src/optics.js
-+++ b/src/optics.js
-@@ -1,11 +1,12 @@
- // Adapted from norio/tokyo-platform src/optics.ts (MIT).
-+import {compact} from './profile'
- import * as T from 'three/webgpu'
- import {Fn,If,float,max,exp,abs,length,smoothstep,sRGBTransferOETF,texture,uniform,uv,vec2,vec3,vec4} from 'three/tsl'
- import {transit,reveal} from './transit'
- import {createTimeFrontTSL} from './chronology'
- export function optics(renderer,world,testing,erosion){
-  const {scene,cam,anchor,shaders,bulbs}=world
-- const target=(depthBuffer=true)=>new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer,samples:depthBuffer?4:0})
-+ const target=(depthBuffer=true)=>new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer,samples:depthBuffer&&!compact?4:0})
-  const frame=target(),present=target(false),ruins=target(false)
-  const px=uniform(new T.Vector2()),source=uniform(new T.Vector2())
-  function quad(node){
-@@ -70,7 +71,7 @@ export function optics(renderer,world,testing,erosion){
+@@ -43,7 +43,7 @@ async function boot(){
   }
-  return {
-    resize(){
--     const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1850000/(w*h)))
-+     const w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio,compact?1.35:1.5,Math.sqrt((compact?720000:1850000)/(w*h)))
-      cam.aspect=w/h;cam.fov=44;cam.updateProjectionMatrix()
-      const a=Math.round(w*scale),b=Math.round(h*scale)
-      renderer.setSize(a,b,false);px.value.set(1/a,1/b)
+  await renderer.backend.device.queue.onSubmittedWorkDone()
+  if(compact){
+-   status.textContent='正在准备钢琴与声音\nPreparing piano and sound'
++   status.textContent='正在准备钢琴与声音'
+    await audio.preparePiano()
+  }
+  const walk=walking(world,grass,audio)
+@@ -92,7 +92,7 @@ async function boot(){
+  if(matchMedia('(pointer:coarse)').matches){
+    film.draw(0)
+    tip.classList.add('waiting');enter.hidden=false;enter.onclick=begin
+-   status.textContent='横屏体验更好 · 轻点进入并开启声音\nTurn sideways for a wider view. Tap to enter with sound.'
++   status.textContent='横屏体验更好 · 轻点进入并开启声音'
+  }else begin()
+ }
+ boot().catch(fail)
 diff --git a/src/piano.ts b/src/piano.ts
-index 43171b6..158a7f2 100644
+index dc24cbf..158a7f2 100644
 --- a/src/piano.ts
 +++ b/src/piano.ts
-@@ -1,3 +1,4 @@
-+import {compact} from './profile'
- import {transit} from './transit'
+@@ -1,117 +1,71 @@
+ import {compact} from './profile'
+-import {transit,collapse,moonSeconds} from './transit'
+-
+-// Audition 3. The downbeat lands at full moon, with no second seek.
+-const top=.290, pickUp=96.216, accent=109.516
+-const full=collapse+moonSeconds
+-const ease=(x:number)=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+-const mix=(t:number)=>t<1?.84*ease(t):.84+.16*ease((t-1)/2)
+-const rise=(t:number)=>top*(.58*mix(t)+.42*ease((t-3)/(full-3)))
+-type Voice={src:AudioBufferSourceNode,g:GainNode,at:number,offset:number}
++import {transit} from './transit'
  
- // Private audition, Animenz / Call of Silence. One decoded buffer allows an
-@@ -9,8 +10,15 @@ export function piano(log:(kind:string,extra?:object)=>void){
-   let current:{src:AudioBufferSourceNode,level:GainNode}|undefined
-   let landed=false,enabled=false,at=0,since=0,ready=false
-   let intro=true
--  fetch('piano.m4a').then(r=>r.arrayBuffer())
--    .then(b=>new OfflineAudioContext(2,1,48000).decodeAudioData(b))
++// Private audition, Animenz / Call of Silence. One decoded buffer allows an
++// immediate sample offset change without seeking a media element mid-frame.
++const downbeat=109.516, lead=.006
++const pianoLevel=.290
+ export function piano(log:(kind:string,extra?:object)=>void){
+- let ctx:AudioContext|undefined,bus:GainNode|undefined
+- let loop:AudioBuffer|undefined,score:AudioBuffer|undefined
+- let waiting:Voice|undefined,playing:Voice|undefined
+- let enabled=false,landed=false,crossed=false,leaveAt=0,base=0,loopAt=0,loopPhase=0
+- let allowDecode=()=>{}
+- const gate=compact?new Promise<void>(ok=>{allowDecode=ok}):undefined
+- async function decode(path:string,rate:number){
+-   const res=await fetch(path)
+-   if(!res.ok)throw Error(path+' '+res.status)
+-   const bytes=await res.arrayBuffer()
+-   if(gate)await gate
+-   return new OfflineAudioContext(2,1,rate).decodeAudioData(bytes)
+- }
+- const ready=Promise.all([
+-   decode('wait.wav',44100).then(b=>{loop=b;log('loopReady',{duration:b.duration});sync()}),
+-   decode('piano.m4a',48000).then(b=>{score=b;log('pianoReady',{duration:b.duration});sync()})
+- ].map(p=>p.catch(e=>console.warn('Piano unavailable',e))))
+- function stop(v?:Voice){
+-   if(!v)return
+-   v.g.disconnect();v.src.stop()
+- }
+- function voice(buf:AudioBuffer,offset:number,now:number){
+-   const src=ctx!.createBufferSource(),g=ctx!.createGain()
+-   src.buffer=buf;src.loop=true;src.connect(g).connect(bus!)
+-   const v={src,g,at:now,offset:offset%buf.duration}
+-   src.onended=()=>{
+-     src.disconnect();g.disconnect()
+-     if(waiting===v)waiting=undefined
+-     if(playing===v)playing=undefined
+-   }
+-   return v
+- }
+- // Piecewise linear sampling of the audition's cubic eases. All times are
+- // absolute Web Audio times. No frame-indexed fades or deferred callbacks.
+- function envelope(v:Voice,duration:number,level:(t:number)=>number){
+-   const param=v.g.gain,n=Math.max(1,Math.ceil(duration*60))
+-   param.setValueAtTime(level(0),v.at)
+-   for(let i=1;i<=n;i++){
+-     const t=duration*i/n
+-     param.linearRampToValueAtTime(level(t),v.at+t)
+-   }
+- }
+- function position(v:Voice,now:number){return (now-v.at+v.offset)%v.src.buffer!.duration}
+- function elapsed(now:number){
+-   return transit.seconds>=0&&!transit.manual?transit.seconds:Math.max(0,now-leaveAt)
+- }
+- function sync(){
+-   if(!ctx||!bus||!enabled||ctx.state!=='running'||document.hidden)return
+-   const now=ctx.currentTime
+-   if(!crossed){
+-     if(!waiting&&loop){
+-       const v=waiting=voice(loop,loopPhase,now)
+-       loopAt=now
+-       envelope(v,.8,t=>top*.58*ease(t/.8))
+-       v.src.start(now,v.offset)
+-       log('waitPlay',{offset:v.offset,when:now,level:top*.58})
+-     }
+-     return
+-   }
+-   if(playing||!score)return
+-   const t=elapsed(now),v=playing=voice(score,pickUp+t,now)
+-   envelope(v,Math.max(.008,full-t),s=>rise(t+s)*(t>.02?ease(s/.008):1))
+-   v.src.start(now,v.offset)
+-   log('pianoPlay',{offset:v.offset,level:top,when:now})
+- }
+- function start(context:AudioContext,output:GainNode){
+-   ctx=context;bus=output;enabled=true;sync()
+- }
+- function tick(){
+-   const t=transit.seconds
+-   if(!crossed&&!transit.manual&&t>=0){
+-     crossed=true
+-     const now=ctx?.currentTime??0
+-     leaveAt=now-t
+-     const v=waiting
+-     base=v?v.g.gain.value:0
+-     if(v){
+-       v.g.gain.cancelScheduledValues(now)
+-       v.at=now
+-       envelope(v,3,s=>base*(1-mix(s)))
+-       v.src.stop(now+3)
+-     }
+-     log('handoff',{when:now,from:base,offset:pickUp,accent})
+-   }
+-   if(crossed&&!landed&&!transit.manual&&t>=full){
+-     landed=true;log('fullMoon',{offset:playing?position(playing,ctx!.currentTime):null})
+-   }
+-   sync()
+- }
+- function reset(){
+-   stop(waiting);stop(playing);waiting=playing=undefined
+-   landed=crossed=false;leaveAt=loopPhase=loopAt=base=0
+-   sync()
+- }
+- function mute(){
+-   enabled=false
+-   if(waiting&&!crossed)loopPhase=position(waiting,ctx!.currentTime)
+-   if(playing)leaveAt=playing.at-playing.offset+pickUp
+-   stop(waiting);stop(playing);waiting=playing=undefined
+- }
+- const inspect=()=>({landed,crossed,playing:!!(waiting||playing),level:top,
+-   waitGain:waiting?.g.gain.value??0,scoreGain:playing?.g.gain.value??0,
+-   position:playing?position(playing,ctx!.currentTime):waiting?(ctx!.currentTime-loopAt+loopPhase)%loop!.duration:0})
+- return {start,tick,reset,mute,inspect,prepare(){allowDecode();return ready}}
++  let buffer:AudioBuffer|undefined,ctx:AudioContext|undefined,bus:GainNode|undefined
++  let current:{src:AudioBufferSourceNode,level:GainNode}|undefined
++  let landed=false,enabled=false,at=0,since=0,ready=false
++  let intro=true
 +  // Fetch in parallel, but postpone the 134 MiB PCM conversion until the
 +  // last warm-up submission has completed on Apple touch devices.
 +  let allowDecode=()=>{}
@@ -92,165 +252,76 @@ index 43171b6..158a7f2 100644
 +      const decode=()=>new OfflineAudioContext(2,1,48000).decodeAudioData(b)
 +      return gate?gate.then(decode):decode()
 +    })
-     .then(b=>{buffer=b;log('pianoReady',{duration:b.duration});sync()})
-     .catch(e=>console.warn('Piano unavailable',e))
-   function position(){
-@@ -59,5 +67,5 @@ export function piano(log:(kind:string,extra?:object)=>void){
-   }
-   function mute(){enabled=false;stop()}
-   const inspect=()=>({landed,playing:!!current,position:position(),level:pianoLevel})
--  return {start,tick,reset,mute,inspect}
++    .then(b=>{buffer=b;log('pianoReady',{duration:b.duration});sync()})
++    .catch(e=>console.warn('Piano unavailable',e))
++  function position(){
++    if(!ctx||!ready)return at
++    return at+ctx.currentTime-since
++  }
++  function stop(fade=0){
++    if(!current||!ctx)return
++    const {src,level}=current,now=ctx.currentTime
++    current=undefined
++    if(fade){
++      level.gain.cancelAndHoldAtTime(now)
++      level.gain.linearRampToValueAtTime(0,now+fade)
++    }else level.disconnect()
++    src.stop(now+fade)
++  }
++  function sync(){
++    if(!ctx||!buffer||!bus||!enabled||current||ctx.state!=='running'||document.hidden)return
++    const now=ctx.currentTime,offset=position()%buffer.duration
++    const src=ctx.createBufferSource(),level=ctx.createGain()
++    src.buffer=buffer;src.loop=true
++    src.connect(level).connect(bus)
++    level.gain.setValueAtTime(0,now)
++    level.gain.linearRampToValueAtTime(pianoLevel,now+(intro?2.55:.004))
++    src.onended=()=>{src.disconnect();level.disconnect()}
++    current={src,level};since=now;at=offset;ready=true
++    src.start(now,offset)
++    log(intro?'pianoIntro':'pianoPlay',{offset,level:pianoLevel,when:now})
++    intro=false
++  }
++  function start(context:AudioContext,output:GainNode){
++    ctx=context;bus=output;enabled=true;sync()
++  }
++  function tick(){
++    // This is the same frame the renderer first receives a nonzero moon.
++    if(!landed&&!transit.manual&&transit.seconds>=0&&transit.moon.value>0){
++      landed=true;intro=false
++      stop(.005)
++      since=ctx?.currentTime??0;ready=!!ctx;at=downbeat-lead
++      log('moonCue',{at,moon:transit.moon.value})
++    }
++    sync()
++  }
++  function reset(){
++    stop(.004);ready=false;landed=false;intro=true;at=0;sync()
++  }
++  function mute(){enabled=false;stop()}
++  const inspect=()=>({landed,playing:!!current,position:position(),level:pianoLevel})
 +  return {start,tick,reset,mute,inspect,prepare(){allowDecode();return decoded}}
  }
-diff --git a/src/profile.js b/src/profile.js
-new file mode 100644
-index 0000000..6998e4c
---- /dev/null
-+++ b/src/profile.js
-@@ -0,0 +1,11 @@
-+// Default only on Apple touch devices. Explicit preview for A/B tests on a Mac.
-+const profile=new URLSearchParams(location.search).get('ios')
-+export const compact=profile==='1'||(profile!=='0'&&
-+ (/iPhone|iPad|iPod/.test(navigator.userAgent)||
-+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))
-+
-+// Split up first-frame work on WebKit. No extra waits in the walk or transit.
-+export async function settle(renderer){
-+ await renderer.backend.device.queue.onSubmittedWorkDone()
-+ await new Promise(resolve=>setTimeout(resolve,0))
-+}
-diff --git a/src/scene.js b/src/scene.js
-index cf8a786..529b2c1 100644
---- a/src/scene.js
-+++ b/src/scene.js
-@@ -1,3 +1,4 @@
-+import {compact,settle} from './profile'
- import {start,uphill,finish,verge,track,rim,trail,meadowAxis,turn,cap as pathCap} from './slope'
- import * as T from 'three/webgpu'
- import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-@@ -6,9 +7,10 @@ import {createMaterials,shadows} from './landscape'
- export async function landscape(renderer,wind) {
- const W=16,H=9,opts={}
- const loader=new GLTFLoader(), texLoader=new T.TextureLoader()
-+const detail=compact?'ios/':'input/'
- const [earth,town,hdr,moon,stone,meadow,path]=await Promise.all([
-  loader.loadAsync('input/Zermatt-Matterhorn-Terrain.glb'),loader.loadAsync('input/Zermatt-Town-Buildings.glb'),
-- new HDRLoader().loadAsync('input/kloofendal_48d_partly_cloudy_puresky_4k.hdr'),...['moon.png','rock_boulder_dry.jpg','aerial_grass_rock.jpg','rocky_terrain_02.jpg'].map(s=>texLoader.loadAsync('input/'+s))])
-+ new HDRLoader().loadAsync(compact?'ios/sky.hdr':'input/kloofendal_48d_partly_cloudy_puresky_4k.hdr'),...['moon.png','rock_boulder_dry.jpg','aerial_grass_rock.jpg','rocky_terrain_02.jpg'].map(s=>texLoader.loadAsync((s==='moon.png'?'input/':detail)+s))])
- const meshes=g=>{let a=[];g.scene.traverse(m=>{if(m.isMesh)a.push(m)});return a}
- const [terrain]=meshes(earth),[roof,walls]=meshes(town), aerial=terrain.material.map
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,W/H,.18,24500)
-@@ -35,7 +37,7 @@ const cameraSpec={x:4410,z:-2210,fov:44,pitch:.5,offset:0,...opts.camera}
- const {forward:F,right:R}=framing(cameraSpec),base=cam.position.clone()
- cam.position.y+=5
- cam.updateMatrixWorld()
--const [valley,summit]=await Promise.all(['valley','summit'].map(k=>texLoader.loadAsync('input/'+k+'.jpg')))
-+const [valley,summit]=await Promise.all(['valley','summit'].map(k=>texLoader.loadAsync(compact&&k==='valley'?'ios/valley.png':detail+k+'.jpg')))
- const heat=document.createElement('canvas');heat.width=heat.height=1536
- const ctx=heat.getContext('2d'),lit=new T.CanvasTexture(heat)
- for(const t of [valley,summit,moon,hdr,stone,path,meadow,aerial]){t.colorSpace=T.NoColorSpace;t.anisotropy=4;t.wrapS=T.RepeatWrapping;t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
-@@ -88,6 +90,7 @@ scene.add(bulbs)
- far.bake(renderer,terrain,roof,walls)
- ridge.bake(renderer,terrain)
- skyline.bake(renderer,terrain,roof,walls)
-+if(compact)await settle(renderer)
- const raster=document.createElement('canvas')
- raster.width=raster.height=1024
- const rc=raster.getContext('2d')
-@@ -147,6 +150,7 @@ function forest(){
-    let r=2.4*j,drop=.02+w*(.23+sprig()*.42)
-    for(let m=0;m<3;m++){
-      let u=r+.14*(m-1),l=w*(1-.22*Math.abs(m-1)),y=h-drop*(.62+sprig()*.72)
-+     if(compact&&j%3){sprig();continue}
-      leaves.push(0,h+.046,0,cos(u-.19)*l*.46,y,sin(u-.19)*l*.46,cos(u)*l,y+.006,sin(u)*l)
-      greens.push(.24,0,.6,0,.87+sprig()*.24,0)
-    }
-@@ -235,10 +239,10 @@ bench()
- // vertices. Keep the long slopes continuous outside the interaction field.
- function skirt(){
-  const pts=[],uv=[],idx=[]
-- const axis=(a,b)=>{const out=[]
--  for(let x=a-37;x<a;x+=.5)out.push(x)
-+ const axis=(a,b)=>{const out=[],outerStep=compact?1:.5
-+  for(let x=a-37;x<a;x+=outerStep)out.push(x)
-   for(let x=a;x<=b;x+=.125)out.push(x)
--  for(let x=b+.5;x<=b+37;x+=.5)out.push(x)
-+  for(let x=b+outerStep;x<=b+37;x+=outerStep)out.push(x)
-   return out}
-  const X=axis(-15,15),S=axis(-64,160),w=X.length
-  const index=new Int32Array(w*S.length)
-@@ -283,7 +287,7 @@ function rocks(extra=false){
-      }
-    }
-  }
-- const forms=[0,1,3,7].map(n=>new T.IcosahedronGeometry(1,n).getAttribute('position'))
-+ const forms=(compact?[0,0,1,2]:[0,1,3,7]).map(n=>new T.IcosahedronGeometry(1,n).getAttribute('position'))
-  for(let [u,s,w,h] of stones){
-    if(s>rim(u)-.11&&s<rim(u)+2.52)continue
-    const obj=forms[w>.53?3:w>.15?2:w>.06?1:0],a=rand()*PI,c=cos(a),sn=sin(a)
-@@ -324,9 +328,11 @@ function alpine(lo,hi){
-      let a=rand()*2*PI,dr=rand()*.091,du=sin(a),ds=cos(a)
-      const x=u+du*dr,z=s+ds*dr,y=contact(x,z)-.01
-      const lng=size*(.65+rand()*.79),width=(.003+rand()**2*.008)*(.72+patch*.43)
--     const b=rand()*PI,bx=cos(b)*width,bz=sin(b)*width
-+     const b=rand()*PI,bx=cos(b)*width*(compact?1.46:1),bz=sin(b)*width*(compact?1.46:1)
-      const bend=(.12+rand()*.79)*lng,dx=du*bend+.17*lng,dz=ds*bend
-      const shade=tint+jitter(.12)
-+     // Keep tuft coordinates, flowers and random sequences identical.
-+     if(compact&&j%2)continue
-      let i=xyz.length/3
-      vertex(x-bx,z-bz,y,shade,0);vertex(x+bx,z+bz,y,shade,0)
-      vertex(x+dx*.26-bx*.72,z+dz*.26-bz*.72,y+lng*.54,shade,.56)
-@@ -353,7 +359,10 @@ function alpine(lo,hi){
-  const grass=build(xyz,uv,idx,grassMaterial),bloom=build(flowers,petal,null,petalMaterial)
-  patches.push({lo,hi,grass,bloom})
- }
--for(let s=-22;s<90;s+=8)alpine(s,s+8)
-+for(let s=-22;s<90;s+=8){
-+ alpine(s,s+8)
-+ if(compact&&s%32===10)await new Promise(resolve=>setTimeout(resolve,0))
-+}
- // The old tiles are seeded first, including their flowers.
- rand=seedRand(3671)
- rocks(true)
-@@ -443,7 +452,7 @@ function fringe(){
-        for(let k=0;k<blades;k++){
-          const angle=rng()*PI*2,spread=height*(shrub?1.18:.58)*rng()
-          const dx=cos(angle)*spread,dz=sin(angle)*spread
--         if(hide){rng();rng();rng();continue}
-+         if(hide||(compact&&k%2)){rng();rng();rng();continue}
-          leaf(x,z,y,dx,dz,height*(.59+rng()*.55)-.38*spread,height*(shrub?.079:far?.048:.028),tone+j(.10),shrub)
-        }
-        if(!far&&m===0&&rng()<.12){
-@@ -471,6 +480,7 @@ function fringe(){
-      if(seed()>.15+.71*patches)continue
-      const y=soil(x,z)-.045,scale=.135+.19*seed()*patches,tone=.12+.42*noise(x*.31,z*.3)
-      for(let n=0;n<5;n++){
-+       if(compact&&n%2){seed();seed();seed();seed();seed();rng();continue}
-        const a=seed()*6.283,spread=scale*seed()*.81
-        leaf(x,z,y,cos(a)*spread,sin(a)*spread,scale*(.62+.53*seed()),.012+seed()*.017,tone+.22*seed(),false)
-      }
-@@ -487,9 +497,12 @@ function vegetation(s){
-    if(p.bloom)p.bloom.visible=p.grass.visible
-  }
- }
-+if(compact)await settle(renderer)
- light.bake(renderer,...area.children)
- shadeMoon.bake(renderer,...area.children)
-+if(compact)await settle(renderer)
- wideSun.bake(renderer,...area.children)
- wideMoon.bake(renderer,...area.children)
-+if(compact)await settle(renderer)
- return {cam,scene,origin,F,R,anchor,peak,shaders,bulbs,soil:contact,track,vegetation,patches}
- }
 diff --git a/src/sound.ts b/src/sound.ts
-index efdd5ce..da7e235 100644
+index 1771ec6..da7e235 100644
 --- a/src/sound.ts
 +++ b/src/sound.ts
-@@ -144,5 +144,5 @@ export function meadowSound(test:boolean){
-     output.connect(mix)
-     return mix.stream
+@@ -21,7 +21,7 @@ export function meadowSound(test:boolean){
+     events.push({kind,wall:performance.now(),audio:ctx?.currentTime,seconds:transit.seconds,front:transit.age.value,...extra})
    }
--  return {enter,reset,tick,diagnostics,stream}
-+  return {enter,reset,tick,diagnostics,stream,preparePiano:music.prepare}
- }
+   const music=piano(log)
+-  let entered=false,interacted=false
++  let entered=false
+   // One phase-locked cue: rise, single impact, crossfaded tail and reversed
+   // expansion. The local WAV ends at the disappearance of the shadow.
+   let cue:AudioBuffer|undefined,voice:AudioBufferSourceNode|undefined
+@@ -62,8 +62,7 @@ export function meadowSound(test:boolean){
+         output.gain.value=masterGain
+         output.connect(ctx.destination)
+       }
+-      if(gesture)interacted=true
+-      if(entered&&interacted&&output)music.start(ctx,output)
++      if(entered&&output)music.start(ctx,output)
+       if(gesture&&ctx.state!=='running')void ctx.resume().catch(console.warn)
+       prepare()
+     }catch{button.textContent='音效不可用'}
