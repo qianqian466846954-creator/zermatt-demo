@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<title>采尔马特 · 山坡漫步</title>
+<style>
+*{box-sizing:border-box}body{background:#07101e;margin:0;overflow:hidden;color:#fff;font:14px system-ui,sans-serif;user-select:none;touch-action:none}
+canvas{touch-action:none;width:100%;height:100%;display:block;position:fixed;inset:0}
+#tip,#hud,#touch{position:fixed;z-index:1;text-shadow:0 1px 4px #0007}
+#tip{inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 80%,#214058,#071222);letter-spacing:.12em;transition:opacity .5s;pointer-events:none}
+#tip.ready{opacity:0}h1{font-size:clamp(30px,4vw,55px);font-weight:300;letter-spacing:.3em;margin:.4em 0}
+small{font:11px ui-monospace,monospace;letter-spacing:.38em;color:#ecd5a7}
+#status{color:#cdd8df;max-width:85vw}#hud{inset:auto 0 max(24px,env(safe-area-inset-bottom)) 0;text-align:center;pointer-events:none;opacity:0;transition:opacity .45s}
+#hud.on{opacity:1}#note{background:#061922aa;backdrop-filter:blur(12px);padding:.76em 1.4em;border:1px solid #fff3;border-radius:25px;display:inline-block;font-size:13px;letter-spacing:.06em}
+html,body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:500 14px system-ui,sans-serif;min-height:44px;min-width:44px;color:#fff;background:#0a2036a6;border:1px solid #fff6;border-radius:24px;touch-action:none;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+button:active{background:#28546ce6}
+#touch,#restart,#era,[hidden]{display:none!important}
+#tools{position:fixed;z-index:2;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:7px}
+#tools button{padding:0 14px}
+#tip{z-index:4;text-align:center;line-height:1.65}
+#status{font-size:16px;letter-spacing:.04em;margin:8px auto}
+#tip.waiting{background:linear-gradient(0deg,#02132299,#07182b60 65%,#03101d35);pointer-events:auto}
+#enter{margin-top:14px;background:#fff5dc;color:#183045;padding:0 32px;font-size:16px;min-height:48px;letter-spacing:.08em}
+#tip.ready{pointer-events:none}
+body:not(.playing) #tools,body:not(.playing) #hud{visibility:hidden}
+@media(pointer:coarse){
+ #restart,#era{display:block!important}
+ #era:disabled{display:none!important}
+ #tools button{padding:0 13px}
+ body.playing #touch{display:grid!important;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));grid-template-columns:repeat(3,50px);grid-auto-rows:50px;gap:4px;pointer-events:none}
+ #touch button{border-radius:50%;pointer-events:auto;display:grid;place-items:center;padding:0;background:#081c308c}
+ #touch button:active{background:#f8edcecc;color:#102b3b}
+ #touch svg{width:24px;height:24px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+ #touch [data-key=KeyW]{grid-column:2}
+ #touch [data-key=KeyA]{grid-column:1}
+ #hud{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 119px)}
+ #note{font-size:14px;letter-spacing:.02em;padding:8px 15px}
+ small{font-size:12px;letter-spacing:.24em}
+}
+@media(pointer:coarse) and (orientation:landscape){#hud{bottom:max(24px,env(safe-area-inset-bottom));left:160px;right:50px}}
+#credit{position:fixed;z-index:5;bottom:max(8px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));text-decoration:none;font-size:12px;line-height:26px;color:#fff;background:#061726ab;border-radius:14px;padding:0 10px}
+#credit:focus-visible{outline:2px solid #fff}
+@media(pointer:coarse) and (orientation:landscape){#hud{right:145px;bottom:max(32px,env(safe-area-inset-bottom))}}
+</style></head><body>
+<canvas></canvas>
+<div id="tools">
+<button type="button" id="era" disabled>切换昼夜</button>
+<button type="button" id="restart">重开</button>
+<button type="button" title="静音或恢复声音（M）" aria-pressed="false" id="audio">声音开</button>
+</div>
+<div id="tip"><small>ZERMATT · MATTERHORN</small><h1>山坡漫步</h1><div role="status" id="status">正在加载山谷与草坡</div><button type="button" id="enter" hidden>进入山径</button></div>
+<div id="hud"><span id="note"></span></div><div id="touch">
+<button type="button" data-key="KeyW" aria-label="前进"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M5 15 12 8 19 15"/></svg></button>
+<button type="button" data-key="KeyA" aria-label="左移"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M5 15 12 8 19 15"/></svg></button>
+<button type="button" data-key="KeyS" aria-label="后退"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M5 15 12 8 19 15"/></svg></button>
+<button type="button" data-key="KeyD" aria-label="右移"><svg aria-hidden="true" viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M5 15 12 8 19 15"/></svg></button>
+</div>
+<a id="credit" href="./credits.html" target="_blank" rel="noopener noreferrer">©swisstopo · 来源</a>
+<script type="module" src="/src/main.js"></script></body></html>

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+.env*
+.local/
+*.pem
+*.key
+*.log
+*.mp3
+*.mp4
+*.webm
+qa/
+site/
+
+/public/input/kloofendal_48d_partly_cloudy_puresky_4k.hdr
