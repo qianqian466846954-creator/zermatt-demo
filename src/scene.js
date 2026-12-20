@@ -8,8 +8,8 @@ export async function landscape(renderer,wind) {
 const W=16,H=9,opts={}
 const loader=new GLTFLoader(), texLoader=new T.TextureLoader()
 const detail=compact?'ios/':'input/'
-const [earth,town,hdr,moon,stone,meadow,path]=await Promise.all([
- loader.loadAsync('input/Zermatt-Matterhorn-Terrain.glb'),loader.loadAsync('input/Zermatt-Town-Buildings.glb'),
+const [grip,earth,town,hdr,moon,stone,meadow,path]=await Promise.all([
+ fetch('luna.bin').then(r=>r.arrayBuffer()),loader.loadAsync('input/Zermatt-Matterhorn-Terrain.glb'),loader.loadAsync('input/Zermatt-Town-Buildings.glb'),
  new HDRLoader().loadAsync(compact?'ios/sky.hdr':'input/kloofendal_48d_partly_cloudy_puresky_4k.hdr'),...['moon.png','rock_boulder_dry.jpg','aerial_grass_rock.jpg','rocky_terrain_02.jpg'].map(s=>texLoader.loadAsync((s==='moon.png'?'input/':detail)+s))])
 const meshes=g=>{let a=[];g.scene.traverse(m=>{if(m.isMesh)a.push(m)});return a}
 const [terrain]=meshes(earth),[roof,walls]=meshes(town), aerial=terrain.material.map
@@ -504,5 +504,5 @@ if(compact)await settle(renderer)
 wideSun.bake(renderer,...area.children)
 wideMoon.bake(renderer,...area.children)
 if(compact)await settle(renderer)
-return {cam,scene,origin,F,R,anchor,peak,shaders,bulbs,soil:contact,track,vegetation,patches}
+return {grip,cam,scene,origin,F,R,anchor,peak,shaders,bulbs,soil:contact,track,vegetation,patches}
 }

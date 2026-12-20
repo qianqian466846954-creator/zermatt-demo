@@ -10,6 +10,7 @@ export function look(cam,F,R,notice){
    cam.quaternion.copy(initial);cam.updateMatrixWorld()
  }
  function move(dx,dy,gain){
+   if(directed)return
    yaw=(yaw+dx*gain)%(2*Math.PI)
    pitch=Math.max(-upLimit,Math.min(upLimit,pitch-dy*gain))
    aim.copy(cam.position).addScaledVector(F,Math.cos(yaw)).addScaledVector(R,Math.sin(yaw))
@@ -42,5 +43,11 @@ export function look(cam,F,R,notice){
  const release=e=>{if(e.pointerId===drag?.id)drag=null}
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release)
  window.addEventListener('blur',()=>{drag=null;if(locked())document.exitPointerLock()})
- return {reset,get yaw(){return yaw},get pitch(){return pitch}}
+ let directed=false
+ return {reset,drive(y,p){
+   directed=true;drag=null;yaw=y;pitch=p
+   aim.copy(cam.position).addScaledVector(F,Math.cos(yaw)).addScaledVector(R,Math.sin(yaw))
+   aim.y+=Math.tan(pitch)
+   cam.lookAt(aim);cam.updateMatrixWorld()
+ },release(){directed=false},get yaw(){return yaw},get pitch(){return pitch}}
 }

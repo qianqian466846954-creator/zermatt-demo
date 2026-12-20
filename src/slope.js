@@ -43,3 +43,16 @@ export function edgeMove(x,s,dx,ds){
  const end=limit(u),v=Math.min(end,Math.max(uphill,s+ds*scale(ds>0?end-s:s-uphill)))
  return [Math.max(-verge(v),Math.min(verge(v),u)),v]
 }
+
+// The eastern landing follows the last bend. Measure across the path in
+// its local normal, before the UV widening used on the worn surface.
+export function onLookout(x,s){
+ const front=tip-6.65
+ if(s<front||s>limit(x)||Math.abs(x)>verge(s))return false
+ const tangent=(track(s+.05)-track(s-.05))*10
+ const across=Math.abs(x-track(s))/Math.hypot(1,tangent)
+ // Round the two approach corners. Terrain itself clips the far end.
+ const radius=.86,halfWidth=2.72
+ return Math.hypot(Math.max(0,across-halfWidth+radius),
+                   Math.max(0,front+radius-s))<=radius+1e-8
+}

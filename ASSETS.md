@@ -26,3 +26,7 @@
 
 - `public/ios/valley.png` 和 `summit.jpg` 为上列 SWISSIMAGE 航片的缩小副本，©swisstopo。林地分布继续使用原采样尺寸。
 - `public/ios/sky.hdr` 为上述 Poly Haven 天空的线性平均缩小副本，另外三张地面材质沿用对应的 Poly Haven 原图，均为 CC0。音轨、GLB 与其他贴图均沿用主版。
+
+## 摘月手部
+
+右前臂与手取自 pixiv VRoid Project 的 AvatarSample_L.vrm，修改了手部比例、指腹、指甲、姿态和材质。public/luna.bin 仅含游戏所用的六组姿态数据及许可设置。原作和改编数据均适用 [VRM Public License 1.0](https://vrm.dev/licenses/1.0/) 与 [pixiv 的使用条件](https://vroid.pixiv.help/hc/en-us/articles/4402394424089)，不纳入 MIT 或 CC0。允许修改和免费再分发，请保留许可设置。不得收费再分发示例数据、用于角色创建服务、暗示背书或用于过度色情、过度暴力、政治宗教、反社会或仇恨用途。原始 VRM 的 SHA-256 与许可字段见数据末尾 VRM-LICENSE-SETTINGS。月面沿用上表所列 NASA SVS 色彩图。

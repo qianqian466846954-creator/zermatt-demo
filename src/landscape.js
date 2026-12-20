@@ -31,7 +31,7 @@ fn lighting(night:f32,vis:f32,axis:vec3f,col:vec3f,norm:vec3f,ao:f32)->vec3f{
  return mix(day,dusk*(.66+.32*n.y+vis*max(0.,dot(n,axis))*1.87)*ao,night);
 }
 `
-const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,stars:f32,radius:f32,skyMap:texture_2d<f32>,luna:texture_2d<f32>,samp:sampler,fwd:vec3f)->vec3f{
+const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,stars:f32,radius:f32,skyMap:texture_2d<f32>,luna:texture_2d<f32>,samp:sampler,fwd:vec3f,halo:f32)->vec3f{
  let angle=.673;
  // The horizon offset used to clamp every elevation above 58.54 degrees
  // to one HDR row. Continue smoothly from 30 degrees to the real pole.
@@ -54,7 +54,7 @@ const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,st
  let day=mix(blue,cloud,c);
  let up=normalize(cross(rgt,axis))*sign(cross(rgt,axis).y);
  let p=vec2f(dot(ray-axis,rgt),dot(ray-axis,up))/(.077*max(.012,radius));
- let q=select(100.,length(p),dot(ray,axis)>0.);
+ let q=select(100.,length(p),dot(ray,axis)>0. && halo>=0.);
  // Fix the night sky to the world. The forward cube face is the original
  // 16:9, 44 degree projection, including its half-degree upward pitch.
  let u=dot(ray,rgt);
@@ -69,7 +69,7 @@ const skyColor=wgslFn(`fn gallerySky(ray:vec3f,axis:vec3f,rgt:vec3f,night:f32,st
  let cell=(vec2f(.5,.28125)+starUV*.69617)*(1500./11.);
  var dark=mix(vec3f(.13,.32,.54),vec3f(.018,.043,.148),smoothstep(.03,.43,ray.y));
  let moonrise=radius;
- let glow=(exp(-q*.6)+.32*exp(-abs(q-1.)*4.))*(.12+.88*moonrise);
+ let glow=(exp(-q*.6)+.32*exp(-abs(q-1.)*4.))*(.12+.88*moonrise)*max(0.,halo);
  dark+=glow*vec3f(.24,.41,.54);
  let clouds=c*smoothstep(.78,2.12,q);
  dark=mix(dark,vec3f(.067,.157,.295)+vec3f(.14,.27,.38)*smoothstep(.45,2.5,rad.r)*(.36+glow),clouds*.9);
@@ -136,6 +136,7 @@ export function createMaterials({ridge,skyline,maps,right,forward,origin,anchor,
  const sweepAxis=uniform(forward.clone().add(new T.Vector3(0,Math.tan(Math.PI/360),0)).normalize())
  const shadowCenter=uniform(origin.clone().addScaledVector(forward,34).add(new T.Vector3(0,-7,0)))
  const meteors=meteorSky()
+ const lunarAim=uniform(anchor.clone()),halo=uniform(1)
  const eclipse=createEclipseSky(turbulence(),axis,transit.field)
  // Local eclipse in the day pass. Only view distance can switch the landscape.
  const sky=new T.NodeMaterial()
@@ -151,7 +152,7 @@ export function createMaterials({ridge,skyline,maps,right,forward,origin,anchor,
    const pull=smoothstep(.06,reveal,time).mul(smoothstep(reveal,reveal+.235,time).oneMinus())
    const falloff=smoothstep(.012,.315,aperture).oneMinus()
    const warped=normalize(ray.add(ray.sub(axis).mul(pull.mul(falloff).mul(1.02))))
-   const col=skyColor(warped,axis,rgt,transit.skyFade,transit.stars,transit.moon,texture(maps.hdr),texture(maps.luna),texture(maps.luna),fwd)
+   const col=skyColor(warped,lunarAim,rgt,transit.skyFade,transit.stars,transit.moon,texture(maps.hdr),texture(maps.luna),texture(maps.luna),fwd,halo)
    const linear=sRGBTransferEOTF(col)
    const disk=eclipse(ray,linear)
    const mapped=disk.div(disk.add(.43))
@@ -226,5 +227,5 @@ export function createMaterials({ridge,skyline,maps,right,forward,origin,anchor,
    m.transparent=true;m.depthWrite=false;m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.OneFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor
    const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;return mesh
  }
- return {material,sky,lamps,axis,night,stage,clock,meteors}
+ return {lunarAim,halo,luna:maps.luna,material,sky,lamps,axis,night,stage,clock,meteors}
 }

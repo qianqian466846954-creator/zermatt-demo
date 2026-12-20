@@ -1,3 +1,4 @@
+import {moonlift} from './moonlift'
 import {look} from './look'
 import {start,tip,edgeMove,verge,texel,grid} from './slope'
 import * as T from 'three/webgpu'
@@ -39,6 +40,7 @@ export function walking(scene,grass,audio){
  const hint=msg=>{note.textContent=msg;hud.classList.add('on')}
  let x=0,s=start,phase=0,bob=0,height=0,showed=false,hide=0
  const view=look(cam,F,R,msg=>{hint(msg);hide=2.3})
+ const egg=moonlift(scene,view)
  // Low-pass terrain roughness, not player position. Release cannot coast over the line.
  function ground(x,s){
    let a=0
@@ -68,10 +70,11 @@ export function walking(scene,grass,audio){
  const route=survey()
  function reset(){
    keys.clear();x=phase=bob=0;s=start;height=ground(x,s)
-   audio.reset();view.reset();grass.reset();transit.restart();showed=false;hide=0;hint(guide)
+   egg.reset();audio.reset();view.reset();grass.reset();transit.restart();showed=false;hide=0;hint(guide)
  }
  function press(k){
    if(k==='KeyR'){reset();return}
+   if(egg.active)return
    if(k==='KeyH'){hud.classList.toggle('on');return}
    if(k==='KeyT'&&transit.triggered&&transit.seconds<0){transit.travel();return}
    keys.add(k)
@@ -95,7 +98,7 @@ export function walking(scene,grass,audio){
    const stride=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')
    const a=Math.cos(view.yaw),b=Math.sin(view.yaw)
    const f=stride*a-strafe*b,u=strafe*a+stride*b
-   const step=dt*(down('ShiftLeft','ShiftRight')?3.35:1.94)/Math.max(1,Math.hypot(u,f))
+   const step=egg.active?0:dt*(down('ShiftLeft','ShiftRight')?3.35:1.94)/Math.max(1,Math.hypot(u,f))
    ;[x,s]=edgeMove(x,s,u*step,f*step)
    const side=verge(s)
    const distance=Math.hypot(x-left,s-prev)
@@ -108,11 +111,14 @@ export function walking(scene,grass,audio){
    cam.updateMatrixWorld()
    grass.stamp(dt,x,s)
    transit.advance(dt,prev,s,route.gate)
-   const available=transit.triggered&&transit.seconds<0
+   const was=egg.active
+   const cinematic=egg.step(dt,x,s,left,prev)
+   if(egg.active||was){keys.clear();hud.classList.remove('on')}
+   const available=!egg.active&&transit.triggered&&transit.seconds<0
    if(era.disabled===available)era.disabled=!available
    audio.tick(distance,distance/Math.max(.0001,dt),x,s)
-   if(transit.age.value===1&&!showed&&!distance){showed=true;hint(mobile?'已解锁「切换昼夜」':'T 切换昼夜   ·   R 重走山坡');hide=3.5}
+   if(!egg.active&&transit.age.value===1&&!showed&&!distance){showed=true;hint(mobile?'已解锁「切换昼夜」':'T 切换昼夜   ·   R 重走山坡');hide=3.5}
    if(hide>0&&(hide-=dt)<=0)hud.classList.remove('on')
-   return {x,s,route,yaw:view.yaw,pitch:view.pitch,bob,eye:1.62+height+bob-soil(x,s),trail:scene.track(s),side,pace:distance/Math.max(.0001,dt)}
+   return {egg:cinematic,x,s,route,yaw:view.yaw,pitch:view.pitch,bob,eye:1.62+height+bob-soil(x,s),trail:scene.track(s),side,pace:distance/Math.max(.0001,dt)}
  }
 }
